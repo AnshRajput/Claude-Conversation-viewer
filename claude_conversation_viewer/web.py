@@ -619,8 +619,7 @@ body {
   width: 320px;
   min-width: 320px;
   background: var(--bg-surface);
-  -webkit-backdrop-filter: blur(var(--blur)) saturate(160%);
-  backdrop-filter: blur(var(--blur)) saturate(160%);
+  /* glass blur applied by the unified Liquid Glass chrome rule below */
   border-right: 1px solid var(--border-subtle);
   display: flex;
   flex-direction: column;
@@ -824,8 +823,7 @@ body {
   padding: 9px 16px;
   cursor: pointer;
   background: var(--bg-surface);
-  -webkit-backdrop-filter: blur(var(--blur)) saturate(160%);
-  backdrop-filter: blur(var(--blur)) saturate(160%);
+  /* glass blur applied by the unified Liquid Glass chrome rule below */
   border-bottom: 1px solid var(--border-subtle);
   user-select: none;
   transition: color 140ms var(--ease-quint);
@@ -2441,6 +2439,28 @@ pre:hover .copy-btn { opacity: 1; }
   .dashboard-header { flex-direction: column; align-items: flex-start; }
   .dash-controls { flex-direction: column; align-items: stretch; }
   .dash-actions { margin-left: 0; }
+}
+
+/* ══ Liquid Glass chrome ══════════════════════════════════════════════════
+   The ONE place real backdrop-filter is applied — this selector list IS the
+   performance budget (≤ ~10 filtered nodes). Reading surfaces are NOT here.
+   Fill comes from each element's --bg-surface/raised (= glass tier). Specular
+   top edge + soft bottom light + ambient shadow give the material its depth. */
+.sidebar, .main-header, .proj-header, #exportMenu, .stat-card, .src-card {
+  -webkit-backdrop-filter: blur(var(--glass-2-blur)) saturate(var(--glass-sat)) brightness(var(--glass-bright));
+          backdrop-filter: blur(var(--glass-2-blur)) saturate(var(--glass-sat)) brightness(var(--glass-bright));
+  box-shadow: inset 0 1px 0 var(--glass-hi), inset 0 -1px 0 var(--glass-lo), var(--shadow-2);
+}
+/* Floating menu = thickest tier + a soft sheen. */
+#exportMenu {
+  background: var(--glass-3-bg);
+  -webkit-backdrop-filter: blur(var(--glass-3-blur)) saturate(var(--glass-sat)) brightness(var(--glass-bright));
+          backdrop-filter: blur(var(--glass-3-blur)) saturate(var(--glass-sat)) brightness(var(--glass-bright));
+  box-shadow: inset 0 1px 0 var(--glass-hi), var(--shadow-3);
+}
+/* Controls: thin glass — specular + hairline, no blur (small / may be dense). */
+.source-pill, .btn, .dash-btn, .settings-btn, .token-badge {
+  box-shadow: inset 0 1px 0 var(--glass-hi), var(--shadow-1);
 }
 </style>
 </head>
