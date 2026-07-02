@@ -410,6 +410,11 @@ HTML_PAGE = r"""<!DOCTYPE html>
       var hl = document.getElementById('hljs-theme');
       if (hl) hl.href = 'https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css';
     }
+    // SVG-filter-as-backdrop (real lensing) is Chromium-only. Gate it so
+    // Safari/Firefox fall back to plain glass instead of an unfiltered mess.
+    var ua = navigator.userAgent;
+    if (/Chrome|Chromium|Edg/.test(ua) && !/OPR|SamsungBrowser/.test(ua))
+      document.documentElement.classList.add('lens-ok');
   } catch (e) {}
 })();
 </script>
@@ -1038,8 +1043,8 @@ body {
 
 /* ── Refresh banner ── */
 .refresh-banner {
-  background: var(--indigo-dim);
-  border-bottom: 1px solid rgba(99,102,241,0.3);
+  background: var(--info-soft);
+  border-bottom: 1px solid color-mix(in srgb, var(--info) 30%, transparent);
   padding: 7px 12px;
   font-size: 12px;
   display: none;
@@ -1159,7 +1164,7 @@ body {
 }
 .btn:hover { background: var(--bg-elevated); border-color: var(--accent); color: var(--accent-bright); }
 .btn.btn-primary { background: var(--accent); border-color: var(--accent); color: white; }
-.btn.btn-primary:hover { background: #7c3aed; border-color: #7c3aed; color: white; }
+.btn.btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); color: var(--accent-ink); }
 .btn.btn-sm { padding: 3px 9px; font-size: 11px; }
 .btn.btn-icon { padding: 5px 8px; }
 .btn.bookmarked-active { background: var(--yellow-dim); border-color: rgba(234,179,8,0.3); color: var(--yellow); }
@@ -1214,7 +1219,7 @@ body {
   padding: 2px 7px;
   border-radius: 4px;
 }
-.message.user .message-role { color: #60a5fa; background: rgba(56,139,253,0.15); }
+.message.user .message-role { color: var(--user-accent); background: color-mix(in srgb, var(--user-accent) 16%, transparent); }
 .message.assistant .message-role { color: var(--accent-bright); background: var(--accent-dim); }
 
 /* ── Thinking block ── */
@@ -1252,21 +1257,6 @@ mark.search-highlight {
 }
 
 /* ── Color legend ── */
-.conv-legend {
-  display: flex; align-items: center; gap: 16px;
-  padding: 7px 20px;
-  background: var(--bg-surface);
-  border-bottom: 1px solid var(--border);
-  font-size: 11px; color: var(--text-muted);
-  flex-shrink: 0;
-}
-.legend-item { display: flex; align-items: center; gap: 5px; }
-.legend-dot {
-  width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0;
-}
-.legend-dot.user     { background: var(--user-accent); }
-.legend-dot.asst     { background: var(--asst-accent); }
-.legend-dot.thinking { background: var(--thinking-accent); }
 
 .message-model { font-size: 11px; color: var(--text-muted); }
 
@@ -1302,8 +1292,8 @@ mark.search-highlight {
 .message-body p:last-child { margin-bottom: 0; }
 
 .message-body pre {
-  background: #0d1117;
-  border: 1px solid var(--border);
+  background: var(--code-bg);
+  border: 1px solid var(--code-border);
   border-radius: var(--radius-sm);
   padding: 14px 16px;
   overflow-x: auto;
@@ -1360,7 +1350,7 @@ pre:hover .copy-btn { opacity: 1; }
 .message-body table { border-collapse: collapse; margin: 10px 0; width: 100%; }
 .message-body th, .message-body td { border: 1px solid var(--border); padding: 7px 12px; font-size: 13px; }
 .message-body th { background: var(--bg-raised); font-weight: 600; }
-.message-body tr:nth-child(even) td { background: rgba(255,255,255,0.015); }
+.message-body tr:nth-child(even) td { background: var(--row-stripe); }
 
 .message-body a { color: var(--accent-bright); text-decoration: underline; text-underline-offset: 2px; }
 .message-body a:hover { color: var(--cyan); }
@@ -2273,7 +2263,7 @@ pre:hover .copy-btn { opacity: 1; }
   padding: 18px 20px;
   transition: border-color 0.15s;
 }
-.stat-card:hover { border-color: rgba(139,92,246,0.3); }
+.stat-card:hover { border-color: var(--glass-hairline-accent); }
 
 .stat-card-icon { font-size: 18px; margin-bottom: 8px; opacity: 0.7; }
 .stat-value { font-size: 26px; font-weight: 700; letter-spacing: -0.03em; color: var(--accent-bright); }
@@ -2290,7 +2280,7 @@ pre:hover .copy-btn { opacity: 1; }
 .bar-track { flex: 1; height: 28px; background: var(--bg-raised); border-radius: var(--radius-sm); overflow: hidden; border: 1px solid var(--border-subtle); }
 .bar-fill {
   height: 100%;
-  background: linear-gradient(90deg, var(--accent) 0%, #c084fc 100%);
+  background: linear-gradient(90deg, var(--accent) 0%, var(--info) 100%);
   border-radius: var(--radius-sm);
   display: flex;
   align-items: center;
@@ -2314,9 +2304,9 @@ pre:hover .copy-btn { opacity: 1; }
   transition: transform 0.1s;
 }
 .heatmap-cell:hover { transform: scale(1.3); }
-.heatmap-cell.l1 { background: rgba(139,92,246,0.2); border-color: rgba(139,92,246,0.3); }
-.heatmap-cell.l2 { background: rgba(139,92,246,0.45); border-color: rgba(139,92,246,0.5); }
-.heatmap-cell.l3 { background: rgba(139,92,246,0.7); border-color: rgba(139,92,246,0.75); }
+.heatmap-cell.l1 { background: color-mix(in srgb, var(--accent) 22%, transparent); border-color: color-mix(in srgb, var(--accent) 32%, transparent); }
+.heatmap-cell.l2 { background: color-mix(in srgb, var(--accent) 46%, transparent); border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
+.heatmap-cell.l3 { background: color-mix(in srgb, var(--accent) 70%, transparent); border-color: color-mix(in srgb, var(--accent) 78%, transparent); }
 .heatmap-cell.l4 { background: var(--accent); border-color: var(--accent); }
 .heatmap-months { display: flex; gap: 3px; margin-bottom: 4px; padding-left: 0; }
 .heatmap-month-label { font-size: 10px; color: var(--text-muted); }
@@ -2363,8 +2353,9 @@ pre:hover .copy-btn { opacity: 1; }
 
 /* ── Update banner ── */
 .update-banner {
-  background: linear-gradient(90deg, rgba(139,92,246,0.12) 0%, rgba(192,132,252,0.08) 100%);
-  border-bottom: 1px solid rgba(139,92,246,0.25);
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--glass-hairline);
+  border-left: 2px solid var(--accent);
   color: var(--text);
   padding: 8px 16px;
   font-size: 12.5px;
@@ -2462,9 +2453,47 @@ pre:hover .copy-btn { opacity: 1; }
 .source-pill, .btn, .dash-btn, .settings-btn, .token-badge {
   box-shadow: inset 0 1px 0 var(--glass-hi), var(--shadow-1);
 }
+
+/* Hero lensing (Chromium only). The header warps messages sliding under it —
+   the signature "liquid" read — with low blur so the displacement leads.
+   A micro-lens on the theme toggle for delight. Everyone else keeps plain glass. */
+html.lens-ok .main-header {
+  -webkit-backdrop-filter: url(#glass-lens) blur(6px) saturate(var(--glass-sat)) brightness(var(--glass-bright));
+          backdrop-filter: url(#glass-lens) blur(6px) saturate(var(--glass-sat)) brightness(var(--glass-bright));
+}
+html.lens-ok #themeToggle:hover {
+  -webkit-backdrop-filter: url(#glass-lens) blur(3px);
+          backdrop-filter: url(#glass-lens) blur(3px);
+}
+
+/* Perf: isolate scroll children + containers so paint/compositing stays cheap
+   under long conversations (no backdrop-filter on these — that's the point). */
+.conv-item { contain: layout paint style; }
+.messages-container, .conv-list, .dashboard-panel, .settings-panel { contain: paint; }
+
+/* Accessibility: honor reduced transparency / motion — drop blur, go opaque. */
+@media (prefers-reduced-transparency: reduce), (prefers-reduced-motion: reduce) {
+  .sidebar, .main-header, .proj-header, #exportMenu, .stat-card, .src-card {
+    -webkit-backdrop-filter: none !important;
+            backdrop-filter: none !important;
+  }
+  html.lens-ok .main-header { backdrop-filter: none !important; }
+  :root            { --glass-2-bg: rgba(20, 22, 28, 0.97); --glass-3-bg: rgba(24, 26, 34, 0.98); }
+  [data-theme="light"] { --glass-2-bg: rgba(255, 255, 255, 0.97); --glass-3-bg: rgba(255, 255, 255, 0.98); }
+}
 </style>
 </head>
 <body>
+
+<!-- Liquid Glass lens: displacement map used as a backdrop-filter on 1–2 hero
+     surfaces (Chromium only; gated by html.lens-ok). -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="glass-lens" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency="0.008 0.014" numOctaves="2" seed="7" result="n"/>
+    <feGaussianBlur in="n" stdDeviation="2" result="sn"/>
+    <feDisplacementMap in="SourceGraphic" in2="sn" scale="16" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+</svg>
 
 <div class="update-banner" id="updateBanner">
   <span id="updateBannerText">&#10022; Update available!</span>
@@ -2551,13 +2580,6 @@ pre:hover .copy-btn { opacity: 1; }
         <code class="session-id" id="sessionIdText"></code>
         <button class="btn btn-sm" onclick="copyResume()" id="copyBtn">Copy resume cmd</button>
       </div>
-    </div>
-
-    <div class="conv-legend" id="convLegend" style="display:none">
-      <span style="color:var(--text-faint);font-weight:600;margin-right:4px;">KEY</span>
-      <span class="legend-item"><span class="legend-dot user"></span> You</span>
-      <span class="legend-item"><span class="legend-dot asst"></span> <span id="legendAsst">Claude</span></span>
-      <span class="legend-item"><span class="legend-dot thinking"></span> Thinking</span>
     </div>
 
     <div class="messages-container" id="messagesContainer">
@@ -3319,11 +3341,6 @@ function showExportMenu(el) {
 async function loadConversation(id, searchQuery = null) {
   currentConvId = id;
   document.getElementById('app').classList.add('conv-open');
-  document.getElementById('convLegend').style.display = 'flex';
-  // Legend's assistant label reflects the source of the open conversation.
-  const conv = allConversations.find(c => c.id === id);
-  const legendAsst = document.getElementById('legendAsst');
-  if (legendAsst) legendAsst.textContent = (SOURCE_META[conv && conv.source] || {}).label || 'Assistant';
   selectedIdx = -1;
 
   document.querySelectorAll('.conv-item').forEach(el => {
