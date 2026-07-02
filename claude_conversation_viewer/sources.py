@@ -126,7 +126,10 @@ def _base_meta(**kw) -> dict:
 
 
 def parse_codex_metadata(filepath: Path) -> Optional[dict]:
-    session_id = filepath.stem.split("-")[-1] or filepath.stem
+    stem = filepath.stem
+    # Fallback id when session_meta is absent: the full stem sans the
+    # "rollout-" prefix (unique), not just the trailing UUID fragment.
+    session_id = stem[len("rollout-"):] if stem.startswith("rollout-") else stem
     cwd = None
     title = None
     preview = None
@@ -143,6 +146,8 @@ def parse_codex_metadata(filepath: Path) -> Optional[dict]:
                 try:
                     obj = json.loads(line)
                 except json.JSONDecodeError:
+                    continue
+                if not isinstance(obj, dict):
                     continue
                 ts = obj.get("timestamp")
                 if ts:
@@ -168,10 +173,15 @@ def parse_codex_metadata(filepath: Path) -> Optional[dict]:
                                 preview = re.sub(r"\s+", " ", text).strip()[:220]
                     elif role == "assistant":
                         asst_n += 1
-                elif typ == "event_msg" and p.get("type") in ("token_count", "token_usage"):
-                    info = p.get("info") or p
-                    in_tok += info.get("input_tokens", 0) or 0
-                    out_tok += info.get("output_tokens", 0) or 0
+                elif typ == "event_msg" and p.get("type") == "token_count":
+                    # token_count carries cumulative `total_token_usage` and
+                    # per-turn `last_token_usage`; sum the per-turn deltas so the
+                    # total isn't multiplied by the number of events. `info` is
+                    # null on rate-limit-only events.
+                    info = p.get("info") or {}
+                    lt = info.get("last_token_usage") or {}
+                    in_tok += lt.get("input_tokens", 0) or 0
+                    out_tok += lt.get("output_tokens", 0) or 0
     except (OSError, PermissionError):
         return None
 
@@ -180,7 +190,7 @@ def parse_codex_metadata(filepath: Path) -> Optional[dict]:
     return _base_meta(
         id=session_id,
         source="codex",
-        project=_slug_path(cwd) if cwd else "codex",
+        project=("codex:" + _slug_path(cwd)) if cwd else "codex",
         project_path=cwd or "(unknown)",
         title=title or "(no title)",
         preview=preview or title or "(no title)",
@@ -209,7 +219,7 @@ def parse_codex_full(filepath: Path) -> list:
                     obj = json.loads(line)
                 except json.JSONDecodeError:
                     continue
-                if obj.get("type") != "response_item":
+                if not isinstance(obj, dict) or obj.get("type") != "response_item":
                     continue
                 ts = obj.get("timestamp")
                 p = obj.get("payload", {}) or {}
@@ -274,7 +284,8 @@ def parse_gemini_metadata(filepath: Path) -> Optional[dict]:
     first_ts = last_ts = None
     models: set = set()
     user_n = asst_n = 0
-    in_tok = out_tok = 0
+    in_tok = out_tok = cache_tok = 0
+    seen_ids: set = set()
     try:
         with open(filepath, "r", encoding="utf-8", errors="replace") as f:
             for line in f:
@@ -284,6 +295,8 @@ def parse_gemini_metadata(filepath: Path) -> Optional[dict]:
                 try:
                     obj = json.loads(line)
                 except json.JSONDecodeError:
+                    continue
+                if not isinstance(obj, dict):
                     continue
                 if obj.get("sessionId"):
                     session_id = obj["sessionId"]
@@ -300,14 +313,22 @@ def parse_gemini_metadata(filepath: Path) -> Optional[dict]:
                         first_ts = ts
                     last_ts = ts
                 typ = obj.get("type")
+                # One logical turn can span several JSONL lines sharing a single
+                # `id` (text on one line, toolCalls on the next, each repeating
+                # the same token snapshot). Count the turn + its tokens once.
+                oid = obj.get("id")
+                dup = oid is not None and oid in seen_ids
+                if oid is not None:
+                    seen_ids.add(oid)
                 if typ == "user":
-                    user_n += 1
+                    if not dup:
+                        user_n += 1
                     if title is None:
                         text = _join_text(obj.get("content"))
                         if text:
                             title = re.sub(r"\s+", " ", text).strip()[:120]
                             preview = re.sub(r"\s+", " ", text).strip()[:220]
-                elif typ == "gemini":
+                elif typ == "gemini" and not dup:
                     asst_n += 1
                     if obj.get("model"):
                         models.add(obj["model"])
@@ -315,6 +336,7 @@ def parse_gemini_metadata(filepath: Path) -> Optional[dict]:
                     if isinstance(tk, dict):
                         in_tok += tk.get("input", 0) or 0
                         out_tok += tk.get("output", 0) or 0
+                        cache_tok += tk.get("cached", 0) or 0
     except (OSError, PermissionError):
         return None
 
@@ -332,6 +354,7 @@ def parse_gemini_metadata(filepath: Path) -> Optional[dict]:
         models=sorted(models) or ["gemini"],
         total_input_tokens=in_tok,
         total_output_tokens=out_tok,
+        total_cache_read=cache_tok,
         user_messages=user_n,
         assistant_messages=asst_n,
         total_messages=user_n + asst_n,
@@ -342,6 +365,7 @@ def parse_gemini_metadata(filepath: Path) -> Optional[dict]:
 
 def parse_gemini_full(filepath: Path) -> list:
     messages = []
+    by_id: dict = {}  # id -> assistant entry, to merge fragments of one turn
     try:
         with open(filepath, "r", encoding="utf-8", errors="replace") as f:
             for line in f:
@@ -352,8 +376,11 @@ def parse_gemini_full(filepath: Path) -> list:
                     obj = json.loads(line)
                 except json.JSONDecodeError:
                     continue
+                if not isinstance(obj, dict):
+                    continue
                 typ = obj.get("type")
                 ts = obj.get("timestamp")
+                oid = obj.get("id")
                 if typ == "user":
                     text = _join_text(obj.get("content"))
                     if text:
@@ -367,6 +394,15 @@ def parse_gemini_full(filepath: Path) -> list:
                     text = _join_text(obj.get("content"))
                     if text:
                         blocks.append({"type": "text", "text": text})
+                    # Gemini "thinking" turns carry an empty content and the real
+                    # reasoning in a thoughts[] array — surface it as thinking.
+                    for th in obj.get("thoughts") or []:
+                        if isinstance(th, dict):
+                            subj = (th.get("subject") or "").strip()
+                            desc = (th.get("description") or "").strip()
+                            body = (subj + "\n" + desc).strip() if subj else desc
+                            if body:
+                                blocks.append({"type": "thinking", "text": body})
                     for tc in obj.get("toolCalls") or []:
                         if isinstance(tc, dict):
                             blocks.append({
@@ -375,11 +411,18 @@ def parse_gemini_full(filepath: Path) -> list:
                                 "id": tc.get("id", ""),
                                 "input": tc.get("args", tc.get("input", {})),
                             })
-                    if blocks:
+                    if not blocks:
+                        continue
+                    # Merge fragments of one logical turn (shared id) into one bubble.
+                    if oid is not None and oid in by_id:
+                        by_id[oid]["content"].extend(blocks)
+                    else:
                         entry = {"role": "assistant", "timestamp": ts, "content": blocks}
                         if obj.get("model"):
                             entry["model"] = obj["model"]
                         messages.append(entry)
+                        if oid is not None:
+                            by_id[oid] = entry
     except (OSError, PermissionError):
         pass
     return messages

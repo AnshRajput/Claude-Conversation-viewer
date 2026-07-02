@@ -100,12 +100,18 @@ class ConversationStore:
                 dash = cached["dashboard"]
                 cache_hits += 1
             else:
-                meta = metaparser(jsonl_file)
-                dash = (
-                    parse_conversation_for_dashboard(jsonl_file)
-                    if meta and source == "claude"
-                    else None
-                )
+                # Isolate per-file parse failures: one malformed session must
+                # not abort the scan of the other 200.
+                try:
+                    meta = metaparser(jsonl_file)
+                except Exception:  # noqa: BLE001
+                    meta = None
+                dash = None
+                if meta and source == "claude":
+                    try:
+                        dash = parse_conversation_for_dashboard(jsonl_file)
+                    except Exception:  # noqa: BLE001
+                        dash = None
                 parsed += 1
 
             if meta:
