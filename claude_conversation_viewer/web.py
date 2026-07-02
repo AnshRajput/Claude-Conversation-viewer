@@ -747,6 +747,64 @@ body {
 /* ── Conversation list ── */
 .conv-list { flex: 1; overflow-y: auto; padding: 4px 0; }
 
+/* ── Project grouping (All-projects view) ── */
+.proj-header {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 16px;
+  cursor: pointer;
+  background: var(--bg-surface);
+  -webkit-backdrop-filter: blur(var(--blur)) saturate(160%);
+  backdrop-filter: blur(var(--blur)) saturate(160%);
+  border-bottom: 1px solid var(--border-subtle);
+  user-select: none;
+  transition: color 140ms var(--ease-quint);
+}
+.proj-header:hover { color: var(--text); }
+.proj-caret {
+  font-size: 10px;
+  color: var(--text-faint);
+  transition: transform 140ms var(--ease-quint);
+  transform: rotate(90deg);
+}
+.proj-header.collapsed .proj-caret { transform: rotate(0deg); }
+.proj-name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+.proj-count {
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-radius: var(--radius-pill);
+  padding: 1px 8px;
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+}
+.proj-more {
+  display: block;
+  width: calc(100% - 24px);
+  margin: 6px 12px 12px;
+  padding: 6px;
+  background: transparent;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 11px;
+  font-family: var(--font-ui);
+  transition: color 140ms var(--ease-quint), border-color 140ms var(--ease-quint), background 140ms var(--ease-quint);
+}
+.proj-more:hover { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
+
 .conv-item {
   padding: 14px 20px;
   cursor: pointer;
@@ -2416,6 +2474,11 @@ let refreshData = null;
 let filteredList = [];
 let selectedIdx = -1;
 
+// Project grouping state (in-memory; "All projects" view only).
+let renderedGroups = [];
+const collapsedProjects = new Set();
+const expandedProjects = new Set();
+
 // ── Theme (Liquid Glass light/dark) ──
 const HLJS_BASE = 'https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/';
 
@@ -2887,17 +2950,69 @@ function renderConversationList(convs) {
     return;
   }
 
-  filteredList = convs.map(c => c.id);
+  filteredList = [];
 
-  container.innerHTML = convs.map((c, i) => {
-    const cost = formatCost(c.estimated_cost_usd);
-    const model = c.models && c.models.length ? cleanModelName(c.models[0]) : '';
-    const previewText = c.preview && c.preview !== c.title ? c.preview.slice(c.title ? c.title.length : 0, 180).trim() : '';
-    const totalTok = c.total_input_tokens + c.total_output_tokens;
-    return `
+  // Group by project when viewing "All projects" (no explicit project filter),
+  // outside the Saved tab. Otherwise render a flat list.
+  const projFilter = document.getElementById('projectFilter');
+  const grouping = currentTab !== 'bookmarked' && projFilter && projFilter.value === '';
+
+  if (!grouping) {
+    filteredList = convs.map(c => c.id);
+    container.innerHTML = convs.map((c, i) => convItemHtml(c, i, false)).join('');
+    selectedIdx = -1;
+    return;
+  }
+
+  // Preserve the incoming (already-sorted) order of first appearance per project.
+  const groups = new Map();
+  for (const c of convs) {
+    const key = c.project || '—';
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(c);
+  }
+
+  renderedGroups = [...groups.keys()];
+  const PREVIEW = 6;
+  let idx = 0;
+  let html = '';
+  renderedGroups.forEach((key, gi) => {
+    const items = groups.get(key);
+    const collapsed = collapsedProjects.has(key);
+    const expanded = expandedProjects.has(key);
+    const label = shortenPath(items[0].project_path) || key;
+    html += `<div class="proj-group">
+      <div class="proj-header${collapsed ? ' collapsed' : ''}" onclick="toggleProjectGroup(${gi})" title="${escapeHtml(items[0].project_path || key)}">
+        <span class="proj-caret">&#9656;</span>
+        <span class="proj-name">${escapeHtml(label)}</span>
+        <span class="proj-count">${items.length}</span>
+      </div>`;
+    if (!collapsed) {
+      const shown = expanded ? items : items.slice(0, PREVIEW);
+      html += '<div class="proj-items">';
+      for (const c of shown) { html += convItemHtml(c, idx, true); filteredList.push(c.id); idx++; }
+      if (items.length > PREVIEW) {
+        html += `<button class="proj-more" onclick="toggleProjectExpand(${gi})">${expanded ? 'Show less' : 'View ' + (items.length - PREVIEW) + ' more'}</button>`;
+      }
+      html += '</div>';
+    }
+    html += '</div>';
+  });
+
+  container.innerHTML = html;
+  selectedIdx = -1;
+}
+
+// Sidebar conversation card (shared by flat + grouped rendering).
+// hideProject omits the per-row project label when a group header already shows it.
+function convItemHtml(c, i, hideProject) {
+  const cost = formatCost(c.estimated_cost_usd);
+  const model = c.models && c.models.length ? cleanModelName(c.models[0]) : '';
+  const previewText = c.preview && c.preview !== c.title ? c.preview.slice(c.title ? c.title.length : 0, 180).trim() : '';
+  return `
     <div class="conv-item ${c.id === currentConvId ? 'active' : ''}" data-id="${escapeHtml(c.id)}" data-idx="${i}" onclick="loadConversation('${escapeHtml(c.id)}')">
       <div class="conv-item-top">
-        <span class="conv-project" title="${escapeHtml(c.project_path || '')}">${escapeHtml(shortenPath(c.project_path) || c.project)}</span>
+        ${hideProject ? '' : `<span class="conv-project" title="${escapeHtml(c.project_path || '')}">${escapeHtml(shortenPath(c.project_path) || c.project)}</span>`}
         <button class="bookmark-btn ${c.bookmarked ? 'bookmarked' : ''}" onclick="event.stopPropagation();toggleBookmark('${escapeHtml(c.id)}',this)" title="${c.bookmarked ? 'Remove bookmark' : 'Bookmark'}">&#9733;</button>
       </div>
       <div class="conv-title">${escapeHtml(c.title)}</div>
@@ -2910,9 +3025,22 @@ function renderConversationList(convs) {
         ${model ? `<span class="model-badge" title="${escapeHtml(c.models[0])}">${escapeHtml(model)}</span>` : ''}
       </div>
     </div>`;
-  }).join('');
+}
 
-  selectedIdx = -1;
+function toggleProjectGroup(gi) {
+  const key = renderedGroups[gi];
+  if (key == null) return;
+  if (collapsedProjects.has(key)) collapsedProjects.delete(key);
+  else collapsedProjects.add(key);
+  filterConversations();
+}
+
+function toggleProjectExpand(gi) {
+  const key = renderedGroups[gi];
+  if (key == null) return;
+  if (expandedProjects.has(key)) expandedProjects.delete(key);
+  else expandedProjects.add(key);
+  filterConversations();
 }
 
 // ── Keyboard navigation ──
