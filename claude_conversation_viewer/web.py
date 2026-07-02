@@ -419,9 +419,9 @@ HTML_PAGE = r"""<!DOCTYPE html>
 :root {
   /* ── Liquid Glass — dark (default). Apple frosted material, iOS-blue accent. ── */
   --bg:            #0e0f14;                     /* page base */
-  --bg-surface:    rgba(22, 24, 30, 0.55);     /* sidebar (glass) */
-  --bg-raised:     rgba(30, 33, 41, 0.72);     /* cards (glass) */
-  --bg-elevated:   rgba(40, 43, 52, 0.85);     /* hover/active */
+  --bg-surface:    var(--glass-2-bg);          /* chrome (glass) */
+  --bg-raised:     var(--glass-2-bg);          /* cards (glass) */
+  --bg-elevated:   var(--glass-3-bg);          /* hover / floating */
   --border:        rgba(255, 255, 255, 0.10);
   --border-subtle: rgba(255, 255, 255, 0.06);
 
@@ -471,17 +471,32 @@ HTML_PAGE = r"""<!DOCTYPE html>
   --red:           var(--negative);
   --cyan:          var(--info);
 
-  /* ── Liquid Glass material (dark) ── */
-  --glass:           rgba(22, 24, 30, 0.55);
-  --glass-strong:    rgba(30, 33, 41, 0.72);
-  --glass-border:    rgba(255, 255, 255, 0.10);
-  --glass-highlight: rgba(255, 255, 255, 0.07);
-  --glass-shadow:    0 8px 30px rgba(0, 0, 0, 0.45);
-  --blur:            20px;
-  /* A single calm blue glow from the top — no rainbow. */
+  /* ── Liquid Glass material (dark) — 3 tiers: thickness = blur + opacity ── */
+  --glass-1-bg:   rgba(28, 30, 38, 0.44);   --glass-1-blur: 12px;   /* thin: pills, controls */
+  --glass-2-bg:   rgba(24, 26, 34, 0.62);   --glass-2-blur: 20px;   /* base: chrome, cards */
+  --glass-3-bg:   rgba(30, 33, 42, 0.80);   --glass-3-blur: 40px;   /* thick: floating menus */
+  --glass-sat:    180%;
+  --glass-bright: 1.08;                       /* lift material off the dark backdrop */
+  --glass-hi:       rgba(255, 255, 255, 0.14);   /* specular top edge */
+  --glass-lo:       rgba(255, 255, 255, 0.04);   /* soft bottom inner light */
+  --glass-hairline: rgba(255, 255, 255, 0.10);
+  --glass-hairline-accent: color-mix(in srgb, var(--accent) 42%, transparent);
+  --blur:            var(--glass-2-blur);        /* legacy alias */
+
+  /* Reading-surface + debt tokens */
+  --code-bg:      #0d1117;
+  --code-border:  var(--border);
+  --row-stripe:   rgba(255, 255, 255, 0.03);
+  --accent-hover: #1a86f0;
+  --plate:        rgba(16, 18, 24, 0.74);   /* near-opaque base under reading surfaces */
+
+  /* Multi-hue backdrop mesh — gives the frost something to refract. */
   --app-bg:
-    radial-gradient(130% 90% at 50% -20%, rgba(41, 151, 255, 0.12), transparent 60%),
-    #0e0f14;
+    radial-gradient(60% 50% at 12% 8%,  rgba(41, 151, 255, 0.18), transparent 60%),
+    radial-gradient(55% 45% at 88% 12%, rgba(100, 210, 255, 0.12), transparent 62%),
+    radial-gradient(65% 55% at 80% 90%, rgba(139, 92, 246, 0.14), transparent 60%),
+    radial-gradient(50% 50% at 18% 94%, rgba(48, 209, 88, 0.07), transparent 60%),
+    #0b0c11;
 
   /* Geometry — rounded (Liquid Glass). */
   --radius:        14px;
@@ -490,9 +505,12 @@ HTML_PAGE = r"""<!DOCTYPE html>
   --radius-pill:   999px;
   --ease-quint:    cubic-bezier(0.16, 1, 0.3, 1);
 
-  /* Shadows — soft glass. */
-  --shadow:        var(--glass-shadow);
-  --shadow-sm:     0 1px 0 rgba(255, 255, 255, 0.04) inset;
+  /* Shadows — ambient elevation scale. */
+  --shadow-1:      0 1px 2px rgba(0, 0, 0, 0.28);
+  --shadow-2:      0 8px 24px rgba(0, 0, 0, 0.42);
+  --shadow-3:      0 18px 50px rgba(0, 0, 0, 0.55);
+  --shadow:        var(--shadow-2);              /* legacy alias */
+  --shadow-sm:     var(--shadow-1);
 
   /* Type — Apple system for the Liquid Glass aesthetic. */
   --font-ui:      -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter Tight', Helvetica, Arial, sans-serif;
@@ -503,9 +521,9 @@ HTML_PAGE = r"""<!DOCTYPE html>
 /* ── Liquid Glass — light (Apple calm neutral) ── */
 [data-theme="light"] {
   --bg:            #f5f5f7;
-  --bg-surface:    rgba(255, 255, 255, 0.62);
-  --bg-raised:     rgba(255, 255, 255, 0.74);
-  --bg-elevated:   rgba(255, 255, 255, 0.90);
+  --bg-surface:    var(--glass-2-bg);
+  --bg-raised:     var(--glass-2-bg);
+  --bg-elevated:   var(--glass-3-bg);
   --border:        rgba(0, 0, 0, 0.08);
   --border-subtle: rgba(0, 0, 0, 0.05);
 
@@ -539,16 +557,34 @@ HTML_PAGE = r"""<!DOCTYPE html>
 
   --accent-glow:   rgba(10, 132, 255, 0.05);
 
-  --glass:           rgba(255, 255, 255, 0.60);
-  --glass-strong:    rgba(255, 255, 255, 0.74);
-  --glass-border:    rgba(255, 255, 255, 0.70);
-  --glass-highlight: rgba(255, 255, 255, 0.85);
-  --glass-shadow:    0 8px 30px rgba(0, 0, 0, 0.07);
-  --shadow:          0 8px 30px rgba(0, 0, 0, 0.07);
-  --shadow-sm:       0 1px 0 rgba(255, 255, 255, 0.6) inset;
+  --glass-1-bg:   rgba(255, 255, 255, 0.50);   --glass-1-blur: 12px;
+  --glass-2-bg:   rgba(255, 255, 255, 0.64);   --glass-2-blur: 20px;
+  --glass-3-bg:   rgba(255, 255, 255, 0.80);   --glass-3-blur: 40px;
+  --glass-sat:    180%;
+  --glass-bright: 1.02;
+  --glass-hi:       rgba(255, 255, 255, 0.90);   /* bright inner top edge */
+  --glass-lo:       rgba(255, 255, 255, 0.35);
+  --glass-hairline: rgba(0, 0, 0, 0.10);         /* dark hairline (Apple light glass) */
+  --glass-hairline-accent: color-mix(in srgb, var(--accent) 45%, transparent);
+
+  --code-bg:      #f6f8fa;
+  --code-border:  rgba(0, 0, 0, 0.10);
+  --row-stripe:   rgba(0, 0, 0, 0.025);
+  --accent-hover: #0071e3;
+  --plate:        rgba(255, 255, 255, 0.80);
+
+  --shadow-1:     0 1px 2px rgba(0, 0, 0, 0.05);
+  --shadow-2:     0 8px 24px rgba(0, 0, 0, 0.09);
+  --shadow-3:     0 18px 50px rgba(0, 0, 0, 0.14);
+  --shadow:       var(--shadow-2);
+  --shadow-sm:    var(--shadow-1);
+
   --app-bg:
-    radial-gradient(130% 90% at 50% -20%, rgba(10, 132, 255, 0.10), transparent 60%),
-    #f5f5f7;
+    radial-gradient(60% 50% at 12% 8%,  rgba(10, 132, 255, 0.10), transparent 60%),
+    radial-gradient(55% 45% at 88% 12%, rgba(100, 210, 255, 0.10), transparent 62%),
+    radial-gradient(65% 55% at 80% 90%, rgba(139, 92, 246, 0.08), transparent 60%),
+    radial-gradient(50% 50% at 18% 94%, rgba(48, 209, 88, 0.05), transparent 60%),
+    #eef0f4;
 }
 
 html { background: var(--bg); }
@@ -1033,7 +1069,7 @@ body {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background: var(--bg);
+  background: transparent;   /* let the --app-bg mesh show behind content + chrome */
   min-width: 0;
 }
 
@@ -1143,16 +1179,21 @@ body {
   border-radius: var(--radius);
   border: 1px solid transparent;
   padding: 16px 20px;
+  /* Reading surface: near-opaque plate that borrows the glass language
+     (specular top edge + ambient lift) but never blurs — keeps text crisp
+     and long conversations smooth. */
+  box-shadow: inset 0 1px 0 var(--glass-hi), var(--shadow-1);
+  contain: layout paint style;
 }
 
 .message.user {
-  background: var(--user-bg);
+  background: linear-gradient(var(--user-bg), var(--user-bg)), var(--plate);
   border-color: var(--user-border);
   border-left: 3px solid var(--user-accent);
 }
 
 .message.assistant {
-  background: var(--asst-bg);
+  background: linear-gradient(var(--asst-bg), var(--asst-bg)), var(--plate);
   border-color: var(--asst-border);
   border-left: 3px solid var(--asst-accent);
 }
