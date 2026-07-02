@@ -809,6 +809,43 @@ body {
 }
 .proj-more:hover { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
 
+/* ── Source badges + filter pills ── */
+.source-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.source-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  font-size: 11px;
+  font-family: var(--font-ui);
+  color: var(--text-muted);
+  background: var(--bg-raised);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  transition: color 140ms var(--ease-quint), border-color 140ms var(--ease-quint), background 140ms var(--ease-quint);
+}
+.source-pill:hover { color: var(--text); }
+.source-pill.active {
+  color: var(--text);
+  border-color: var(--src, var(--accent));
+  background: color-mix(in srgb, var(--src, var(--accent)) 16%, transparent);
+}
+.source-pill .src-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--src, var(--text-faint)); flex-shrink: 0; }
+.source-pill .src-count { color: var(--text-faint); font-variant-numeric: tabular-nums; }
+.source-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  border-radius: var(--radius-pill);
+  color: var(--src, var(--text-muted));
+  background: color-mix(in srgb, var(--src, var(--text-faint)) 15%, transparent);
+  border: 1px solid color-mix(in srgb, var(--src, var(--text-faint)) 30%, transparent);
+}
+
 .conv-item {
   padding: 14px 20px;
   cursor: pointer;
@@ -2355,6 +2392,7 @@ pre:hover .copy-btn { opacity: 1; }
           <option value="highest-cost">Highest cost</option>
         </select>
       </div>
+      <div class="source-pills" id="sourcePills"></div>
     </div>
     <div class="refresh-banner" id="refreshBanner">
       <span id="refreshBannerText">New conversations available</span>
@@ -2483,6 +2521,20 @@ let renderedGroups = [];
 const collapsedProjects = new Set();
 const expandedProjects = new Set();
 
+// Source metadata (badge colours + labels) + filter state.
+// sourceFilter empty = show all; otherwise show only the selected sources.
+const SOURCE_META = {
+  claude: { label: 'Claude', color: '#d97757' },
+  codex:  { label: 'Codex',  color: '#10a37f' },
+  gemini: { label: 'Gemini', color: '#4285f4' },
+};
+const sourceFilter = new Set();
+
+function sourceBadge(source) {
+  const m = SOURCE_META[source] || { label: source || 'Claude', color: 'var(--text-faint)' };
+  return `<span class="source-badge" style="--src:${m.color}">${escapeHtml(m.label)}</span>`;
+}
+
 // ── Theme (Liquid Glass light/dark) ──
 const HLJS_BASE = 'https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/';
 
@@ -2532,6 +2584,7 @@ async function init() {
     sel.appendChild(opt);
   });
 
+  renderSourcePills();
   renderConversationList(allConversations);
 
   if (!sessionStorage.getItem('update-dismissed'))
@@ -2685,6 +2738,7 @@ async function triggerRefresh() {
     allConversations = d.conversations || [];
     allProjects = d.projects || [];
     document.getElementById('refreshBanner').classList.remove('show');
+    renderSourcePills();
     filterConversations();
   } catch {}
   btn.style.opacity = '1';
@@ -2847,6 +2901,7 @@ function filterConversations() {
   const sort = document.getElementById('sortSelect').value;
 
   let list = allConversations;
+  if (sourceFilter.size) list = list.filter(c => sourceFilter.has(c.source || 'claude'));
   if (project) list = list.filter(c => c.project === project);
   if (query) {
     list = list.filter(c =>
@@ -3022,6 +3077,7 @@ function convItemHtml(c, i, hideProject) {
       <div class="conv-title">${escapeHtml(c.title)}</div>
       ${previewText ? `<div class="conv-preview">${escapeHtml(previewText)}</div>` : ''}
       <div class="conv-meta">
+        ${sourceBadge(c.source)}
         <span>${formatDate(c.first_timestamp)}</span>
         <span class="meta-sep">·</span>
         <span>${c.total_messages} msgs</span>
@@ -3044,6 +3100,37 @@ function toggleProjectExpand(gi) {
   if (key == null) return;
   if (expandedProjects.has(key)) expandedProjects.delete(key);
   else expandedProjects.add(key);
+  filterConversations();
+}
+
+// ── Source filter pills ──
+function renderSourcePills() {
+  const el = document.getElementById('sourcePills');
+  if (!el) return;
+  const counts = {};
+  for (const c of allConversations) {
+    const s = c.source || 'claude';
+    counts[s] = (counts[s] || 0) + 1;
+  }
+  const present = Object.keys(counts);
+  if (present.length <= 1) { el.innerHTML = ''; el.style.display = 'none'; return; }
+  el.style.display = 'flex';
+  const order = ['claude', 'codex', 'gemini'].filter(s => present.includes(s));
+  for (const s of present) if (!order.includes(s)) order.push(s);
+  let html = `<button class="source-pill${sourceFilter.size === 0 ? ' active' : ''}" onclick="setSourceFilter(null)">All</button>`;
+  for (const s of order) {
+    const m = SOURCE_META[s] || { label: s, color: 'var(--text-faint)' };
+    const on = sourceFilter.has(s);
+    html += `<button class="source-pill${on ? ' active' : ''}" style="--src:${m.color}" onclick="setSourceFilter('${s}')"><span class="src-dot"></span>${escapeHtml(m.label)} <span class="src-count">${counts[s]}</span></button>`;
+  }
+  el.innerHTML = html;
+}
+
+function setSourceFilter(src) {
+  if (src === null) sourceFilter.clear();
+  else if (sourceFilter.has(src)) sourceFilter.delete(src);
+  else sourceFilter.add(src);
+  renderSourcePills();
   filterConversations();
 }
 
