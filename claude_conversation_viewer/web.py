@@ -183,10 +183,15 @@ class Handler(BaseHTTPRequestHandler):
             from_str = params.get("from", [None])[0]
             to_str = params.get("to", [None])[0]
             plan = load_plan()
+            # Dashboard analytics are per-turn (cost/tools/categories) and only
+            # exist for Claude sessions — scope to Claude so Codex/Gemini (which
+            # have no turn data) don't dilute the numbers. The source breakdown
+            # below tells the UI what the other agents contribute.
             payload = build_dashboard(
-                STORE.conversations, STORE.dashboard_data,
+                STORE.claude_conversations, STORE.dashboard_data,
                 period=period, from_str=from_str, to_str=to_str, plan=plan,
             )
+            payload["source_breakdown"] = STORE.source_breakdown()
             self._json(payload)
 
         elif path == "/api/dashboard/optimize":
@@ -194,7 +199,7 @@ class Handler(BaseHTTPRequestHandler):
             from_str = params.get("from", [None])[0]
             to_str = params.get("to", [None])[0]
             self._json(build_optimize(
-                STORE.conversations, STORE.dashboard_data,
+                STORE.claude_conversations, STORE.dashboard_data,
                 period=period, from_str=from_str, to_str=to_str,
             ))
 
@@ -205,7 +210,7 @@ class Handler(BaseHTTPRequestHandler):
             models = params.get("models", [""])[0]
             models_list = [m.strip() for m in models.split(",") if m.strip()] or None
             self._json(build_compare(
-                STORE.conversations, STORE.dashboard_data,
+                STORE.claude_conversations, STORE.dashboard_data,
                 period=period, from_str=from_str, to_str=to_str,
                 models_filter=models_list,
             ))
@@ -216,7 +221,7 @@ class Handler(BaseHTTPRequestHandler):
             to_str = params.get("to", [None])[0]
             proj = params.get("project", [None])[0]
             self._json(build_yield(
-                STORE.conversations, STORE.dashboard_data,
+                STORE.claude_conversations, STORE.dashboard_data,
                 period=period, from_str=from_str, to_str=to_str,
                 project_filter=proj,
             ))
@@ -232,7 +237,7 @@ class Handler(BaseHTTPRequestHandler):
             fmt = params.get("format", ["json"])[0]
             try:
                 filename, body, ctype = export_dashboard(
-                    STORE.conversations, STORE.dashboard_data,
+                    STORE.claude_conversations, STORE.dashboard_data,
                     fmt=fmt, period=period, from_str=from_str, to_str=to_str,
                 )
             except ValueError as e:
@@ -287,11 +292,27 @@ class Handler(BaseHTTPRequestHandler):
 
         elif path == "/api/settings":
             update_info = check_for_update_sync() if check_for_update_sync is not None else {"update_available": False}
+            breakdown = STORE.source_breakdown()
+            source_dirs = [
+                ("claude", str(get_projects_dir())),
+                ("codex", os.path.expanduser("~/.codex/sessions")),
+                ("gemini", os.path.expanduser("~/.gemini/tmp")),
+            ]
+            sources = [
+                {
+                    "name": name,
+                    "dir": d,
+                    "exists": os.path.isdir(d),
+                    "conversations": breakdown.get(name, {}).get("conversations", 0),
+                }
+                for name, d in source_dirs
+            ]
             self._json({
                 "version": __version__,
                 "package": "claude-chats-and-analytics-viewer",
                 "projects_dir": str(get_projects_dir()),
                 "conversations_count": len(STORE.conversations),
+                "sources": sources,
                 "update": update_info,
             })
 
@@ -1396,6 +1417,43 @@ pre:hover .copy-btn { opacity: 1; }
   color: var(--text);
   line-height: 0.95;
 }
+.dash-scope-tag {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: #d97757;
+  background: color-mix(in srgb, #d97757 15%, transparent);
+  border: 1px solid color-mix(in srgb, #d97757 30%, transparent);
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  vertical-align: middle;
+  margin-left: 10px;
+}
+/* Dashboard multi-source strip */
+.src-strip { display: flex; flex-wrap: wrap; gap: 12px; }
+.src-card {
+  flex: 1 1 150px;
+  min-width: 150px;
+  padding: 14px 16px;
+  border: 1px solid var(--border-subtle);
+  border-left: 2px solid var(--src, var(--accent));
+  border-radius: var(--radius-sm);
+  background: var(--bg-raised);
+}
+.src-card-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+.src-card-name .src-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--src, var(--text-faint)); }
+.src-card-big { font-size: 24px; font-weight: 600; margin-top: 8px; color: var(--text); font-variant-numeric: tabular-nums; }
+.src-card-sub { font-size: 11px; color: var(--text-faint); margin-top: 2px; }
 .dashboard-header .dash-range {
   font-size: 10px;
   color: var(--text-faint);
@@ -2437,7 +2495,7 @@ pre:hover .copy-btn { opacity: 1; }
     <div class="conv-legend" id="convLegend" style="display:none">
       <span style="color:var(--text-faint);font-weight:600;margin-right:4px;">KEY</span>
       <span class="legend-item"><span class="legend-dot user"></span> You</span>
-      <span class="legend-item"><span class="legend-dot asst"></span> Claude</span>
+      <span class="legend-item"><span class="legend-dot asst"></span> <span id="legendAsst">Claude</span></span>
       <span class="legend-item"><span class="legend-dot thinking"></span> Thinking</span>
     </div>
 
@@ -2498,13 +2556,14 @@ pre:hover .copy-btn { opacity: 1; }
       <div class="settings-section">
         <div class="settings-section-title">Storage</div>
         <div class="settings-row">
-          <span class="settings-label">Projects dir</span>
-          <span class="settings-value" id="settingsProjectsDir" style="font-size:11px;word-break:break-all;">—</span>
-        </div>
-        <div class="settings-row">
           <span class="settings-label">Conversations</span>
           <span class="settings-value" id="settingsConvCount">—</span>
         </div>
+      </div>
+
+      <div class="settings-section">
+        <div class="settings-section-title">Sources</div>
+        <div id="settingsSources"><span class="settings-value">—</span></div>
       </div>
     </div>
   </div>
@@ -2654,8 +2713,17 @@ async function loadSettings() {
     const d = await r.json();
     document.getElementById('settingsVersion').textContent = 'v' + d.version;
     document.getElementById('settingsPackage').textContent = d.package;
-    document.getElementById('settingsProjectsDir').textContent = d.projects_dir;
     document.getElementById('settingsConvCount').textContent = d.conversations_count;
+    const srcEl = document.getElementById('settingsSources');
+    if (srcEl && Array.isArray(d.sources)) {
+      srcEl.innerHTML = d.sources.map(s => {
+        const m = SOURCE_META[s.name] || { label: s.name, color: 'var(--text-faint)' };
+        return `<div class="settings-row">
+          <span class="settings-label"><span class="source-badge" style="--src:${m.color}">${escapeHtml(m.label)}</span> &nbsp;<span style="color:var(--text-muted);font-variant-numeric:tabular-nums;">${s.exists ? s.conversations + ' convos' : 'not found'}</span></span>
+          <span class="settings-value" style="font-size:11px;word-break:break-all;${s.exists ? '' : 'opacity:0.45;'}">${escapeHtml(s.dir)}</span>
+        </div>`;
+      }).join('');
+    }
     const u = d.update || {};
     document.getElementById('settingsCurrent').textContent = u.current_version ? 'v' + u.current_version : '—';
     document.getElementById('settingsLatest').textContent = u.latest_version ? 'v' + u.latest_version : '—';
@@ -3191,6 +3259,10 @@ async function loadConversation(id, searchQuery = null) {
   currentConvId = id;
   document.getElementById('app').classList.add('conv-open');
   document.getElementById('convLegend').style.display = 'flex';
+  // Legend's assistant label reflects the source of the open conversation.
+  const conv = allConversations.find(c => c.id === id);
+  const legendAsst = document.getElementById('legendAsst');
+  if (legendAsst) legendAsst.textContent = (SOURCE_META[conv && conv.source] || {}).label || 'Assistant';
   selectedIdx = -1;
 
   document.querySelectorAll('.conv-item').forEach(el => {
@@ -3455,7 +3527,7 @@ async function renderDashboardShell() {
   const panel = document.getElementById('dashboardPanel');
   panel.innerHTML = `
     <div class="dashboard-header">
-      <h2>Dashboard</h2>
+      <h2>Dashboard <span class="dash-scope-tag">Claude Code</span></h2>
       <div class="dash-range" id="dashRangeLabel">—</div>
     </div>
     <div class="dash-subtabs">
@@ -3587,7 +3659,29 @@ async function renderOverview() {
   const mcp = renderMcp(d.mcp);
   const top = renderTopSessions(d.top_sessions);
 
-  body.innerHTML = planHtml + statement + `
+  // Multi-source strip: acknowledges Codex/Gemini with the data we have
+  // (conversations/messages/tokens), while the analytics below stay Claude-only.
+  const sb = d.source_breakdown || {};
+  const srcKeys = ['claude', 'codex', 'gemini'].filter(k => sb[k]);
+  Object.keys(sb).forEach(k => { if (!srcKeys.includes(k)) srcKeys.push(k); });
+  const sourcesHtml = srcKeys.length > 1 ? `
+    <div class="dash-section" style="margin-bottom:36px;">
+      <div class="dash-section-head"><span class="idx">··</span><h3>Sources</h3><span class="dash-section-note">metrics below cover Claude only</span></div>
+      <div class="src-strip">
+        ${srcKeys.map(k => {
+          const m = SOURCE_META[k] || { label: k, color: 'var(--text-faint)' };
+          const b = sb[k];
+          const tok = (b.input_tokens || 0) + (b.output_tokens || 0);
+          return `<div class="src-card" style="--src:${m.color}">
+            <div class="src-card-name"><span class="src-dot"></span>${escapeHtml(m.label)}</div>
+            <div class="src-card-big" data-numeric>${b.conversations.toLocaleString()}</div>
+            <div class="src-card-sub">${b.messages.toLocaleString()} msgs · ${formatTokens(tok)} tok</div>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>` : '';
+
+  body.innerHTML = sourcesHtml + planHtml + statement + `
     <div class="dash-section">
       <div class="dash-section-head">
         <span class="idx">01</span>

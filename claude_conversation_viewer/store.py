@@ -184,7 +184,39 @@ class ConversationStore:
             "model_usage": dict(sorted(model_counts.items(), key=lambda x: -x[1])),
             "project_counts": dict(sorted(project_counts.items(), key=lambda x: -x[1])),
             "daily_activity": daily_activity,
+            "source_breakdown": self.source_breakdown(),
         }
+
+    # ------------------------------------------------------------------
+    # Source breakdown (multi-source: claude / codex / gemini)
+    # ------------------------------------------------------------------
+
+    def source_breakdown(self) -> Dict[str, dict]:
+        """Per-source counts for Settings + Dashboard. Ordered claude, codex,
+        gemini, then any others, so the UI can render a stable list."""
+        out: Dict[str, dict] = {}
+        for c in self.conversations:
+            s = c.get("source", "claude")
+            b = out.setdefault(
+                s,
+                {"conversations": 0, "messages": 0, "input_tokens": 0, "output_tokens": 0},
+            )
+            b["conversations"] += 1
+            b["messages"] += c.get("total_messages", 0)
+            b["input_tokens"] += c.get("total_input_tokens", 0)
+            b["output_tokens"] += c.get("total_output_tokens", 0)
+        order = ["claude", "codex", "gemini"]
+        return {
+            s: out[s]
+            for s in sorted(out, key=lambda x: (order.index(x) if x in order else len(order), x))
+        }
+
+    @property
+    def claude_conversations(self) -> List[dict]:
+        """Claude-only subset. The Dashboard's per-turn analytics (cost, tools,
+        13-category classifier) only have data for Claude sessions, so the
+        dashboard endpoints scope to this to avoid diluting the numbers."""
+        return [c for c in self.conversations if c.get("source", "claude") == "claude"]
 
     # ------------------------------------------------------------------
     # Content search
