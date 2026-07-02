@@ -370,58 +370,72 @@ HTML_PAGE = r"""<!DOCTYPE html>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;400;500;600;700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+<link rel="stylesheet" id="hljs-theme" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.1/marked.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>
+// Apply saved/system theme before paint to avoid a flash of the wrong theme.
+(function () {
+  try {
+    var saved = localStorage.getItem('ccv-theme');
+    var t = saved || (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+    document.documentElement.setAttribute('data-theme', t);
+    if (t === 'light') {
+      var hl = document.getElementById('hljs-theme');
+      if (hl) hl.href = 'https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css';
+    }
+  } catch (e) {}
+})();
+</script>
 <style>
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
 :root {
-  /* Neutrals — warm-tinted true-dark (not pure #000, not navy). */
-  --bg:            oklch(0.09 0.006 40);       /* page */
-  --bg-surface:    oklch(0.12 0.005 40);       /* sidebar */
-  --bg-raised:     oklch(0.15 0.004 40);       /* cards */
-  --bg-elevated:   oklch(0.19 0.004 40);       /* hover/active */
-  --border:        oklch(0.24 0.004 40);
-  --border-subtle: oklch(0.18 0.004 40);
+  /* ── Liquid Glass — dark (default). Apple frosted material, iOS-blue accent. ── */
+  --bg:            #0e0f14;                     /* page base */
+  --bg-surface:    rgba(22, 24, 30, 0.55);     /* sidebar (glass) */
+  --bg-raised:     rgba(30, 33, 41, 0.72);     /* cards (glass) */
+  --bg-elevated:   rgba(40, 43, 52, 0.85);     /* hover/active */
+  --border:        rgba(255, 255, 255, 0.10);
+  --border-subtle: rgba(255, 255, 255, 0.06);
 
-  /* Text — warm off-white, never pure white. */
-  --text:          oklch(0.97 0.006 75);
-  --text-muted:    oklch(0.64 0.008 55);
-  --text-faint:    oklch(0.42 0.006 45);
+  /* Text — soft off-white. */
+  --text:          #f0f2f5;
+  --text-muted:    #98989d;
+  --text-faint:    #6e6e73;
 
-  /* Single accent: electric chartreuse. Used <10% of surface (Restrained). */
-  --accent:        oklch(0.90 0.19 110);
-  --accent-ink:    oklch(0.18 0.03 110);       /* text on accent bg */
-  --accent-soft:   oklch(0.90 0.19 110 / 0.10);
+  /* Single accent: iOS electric blue. */
+  --accent:        #2997ff;
+  --accent-ink:    #ffffff;                     /* text on accent bg */
+  --accent-soft:   rgba(41, 151, 255, 0.16);
 
   /* Functional */
-  --positive:      oklch(0.78 0.16 145);
-  --positive-soft: oklch(0.78 0.16 145 / 0.12);
-  --negative:      oklch(0.70 0.18 28);
-  --negative-soft: oklch(0.70 0.18 28 / 0.12);
-  --warning:       oklch(0.82 0.14 75);
-  --warning-soft:  oklch(0.82 0.14 75 / 0.12);
-  --info:          oklch(0.78 0.10 225);
-  --info-soft:     oklch(0.78 0.10 225 / 0.12);
+  --positive:      #30d158;
+  --positive-soft: rgba(48, 209, 88, 0.14);
+  --negative:      #ff453a;
+  --negative-soft: rgba(255, 69, 58, 0.14);
+  --warning:       #ffd60a;
+  --warning-soft:  rgba(255, 214, 10, 0.14);
+  --info:          #64d2ff;
+  --info-soft:     rgba(100, 210, 255, 0.14);
 
-  /* Message accents (kept compatible with existing viewer styling). */
-  --user-accent:      oklch(0.75 0.15 235);
-  --user-bg:          oklch(0.75 0.15 235 / 0.08);
-  --user-border:      oklch(0.75 0.15 235 / 0.22);
-  --asst-accent:      oklch(0.88 0.12 100);
-  --asst-bg:          oklch(0.88 0.12 100 / 0.07);
-  --asst-border:      oklch(0.88 0.12 100 / 0.20);
-  --thinking-accent:  oklch(0.78 0.14 70);
-  --thinking-bg:      oklch(0.78 0.14 70 / 0.06);
-  --thinking-border:  oklch(0.78 0.14 70 / 0.22);
-  --thinking-dim:     oklch(0.78 0.14 70 / 0.10);
+  /* Message accents. */
+  --user-accent:      #2997ff;
+  --user-bg:          rgba(41, 151, 255, 0.09);
+  --user-border:      rgba(41, 151, 255, 0.22);
+  --asst-accent:      #64d2ff;
+  --asst-bg:          rgba(100, 210, 255, 0.07);
+  --asst-border:      rgba(100, 210, 255, 0.20);
+  --thinking-accent:  #ffd60a;
+  --thinking-bg:      rgba(255, 214, 10, 0.06);
+  --thinking-border:  rgba(255, 214, 10, 0.22);
+  --thinking-dim:     rgba(255, 214, 10, 0.10);
 
   /* Backwards-compat aliases — preserve existing component CSS that used
      these names. New code should prefer the semantic tokens above. */
   --accent-bright: var(--accent);
   --accent-dim:    var(--accent-soft);
-  --accent-glow:   oklch(0.90 0.19 110 / 0.05);
+  --accent-glow:   rgba(41, 151, 255, 0.05);
   --indigo:        var(--info);
   --indigo-dim:    var(--info-soft);
   --green:         var(--positive);
@@ -431,28 +445,92 @@ HTML_PAGE = r"""<!DOCTYPE html>
   --red:           var(--negative);
   --cyan:          var(--info);
 
-  /* Geometry */
-  --radius:        2px;
-  --radius-sm:     2px;
-  --radius-xs:     2px;
+  /* ── Liquid Glass material (dark) ── */
+  --glass:           rgba(22, 24, 30, 0.55);
+  --glass-strong:    rgba(30, 33, 41, 0.72);
+  --glass-border:    rgba(255, 255, 255, 0.10);
+  --glass-highlight: rgba(255, 255, 255, 0.07);
+  --glass-shadow:    0 8px 30px rgba(0, 0, 0, 0.45);
+  --blur:            20px;
+  /* A single calm blue glow from the top — no rainbow. */
+  --app-bg:
+    radial-gradient(130% 90% at 50% -20%, rgba(41, 151, 255, 0.12), transparent 60%),
+    #0e0f14;
+
+  /* Geometry — rounded (Liquid Glass). */
+  --radius:        14px;
+  --radius-sm:     10px;
+  --radius-xs:     7px;
   --radius-pill:   999px;
   --ease-quint:    cubic-bezier(0.16, 1, 0.3, 1);
 
-  /* Shadows — physical, warm-tinted. */
-  --shadow:        0 1px 0 oklch(1 0 0 / 0.02) inset, 0 20px 40px -24px oklch(0 0 0 / 0.6);
-  --shadow-sm:     0 1px 0 oklch(1 0 0 / 0.02) inset;
+  /* Shadows — soft glass. */
+  --shadow:        var(--glass-shadow);
+  --shadow-sm:     0 1px 0 rgba(255, 255, 255, 0.04) inset;
 
-  /* Type — single clean sans for everything; scale + weight carry hierarchy. */
-  --font-ui:      'Inter Tight', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --font-display: 'Inter Tight', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  /* Type — Apple system for the Liquid Glass aesthetic. */
+  --font-ui:      -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter Tight', Helvetica, Arial, sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter Tight', Helvetica, Arial, sans-serif;
   --font-mono:    'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace;
+}
+
+/* ── Liquid Glass — light (Apple calm neutral) ── */
+[data-theme="light"] {
+  --bg:            #f5f5f7;
+  --bg-surface:    rgba(255, 255, 255, 0.62);
+  --bg-raised:     rgba(255, 255, 255, 0.74);
+  --bg-elevated:   rgba(255, 255, 255, 0.90);
+  --border:        rgba(0, 0, 0, 0.08);
+  --border-subtle: rgba(0, 0, 0, 0.05);
+
+  --text:          #1d1d1f;
+  --text-muted:    #6e6e73;
+  --text-faint:    #8e8e93;
+
+  --accent:        #0a84ff;
+  --accent-ink:    #ffffff;
+  --accent-soft:   rgba(10, 132, 255, 0.12);
+
+  --positive:      #1a7f37;
+  --positive-soft: rgba(26, 127, 55, 0.12);
+  --negative:      #d70015;
+  --negative-soft: rgba(215, 0, 21, 0.10);
+  --warning:       #9a6700;
+  --warning-soft:  rgba(154, 103, 0, 0.12);
+  --info:          #0969da;
+  --info-soft:     rgba(9, 105, 218, 0.12);
+
+  --user-accent:      #0a84ff;
+  --user-bg:          rgba(10, 132, 255, 0.07);
+  --user-border:      rgba(10, 132, 255, 0.20);
+  --asst-accent:      #0969da;
+  --asst-bg:          rgba(9, 105, 218, 0.06);
+  --asst-border:      rgba(9, 105, 218, 0.18);
+  --thinking-accent:  #9a6700;
+  --thinking-bg:      rgba(154, 103, 0, 0.06);
+  --thinking-border:  rgba(154, 103, 0, 0.20);
+  --thinking-dim:     rgba(154, 103, 0, 0.10);
+
+  --accent-glow:   rgba(10, 132, 255, 0.05);
+
+  --glass:           rgba(255, 255, 255, 0.60);
+  --glass-strong:    rgba(255, 255, 255, 0.74);
+  --glass-border:    rgba(255, 255, 255, 0.70);
+  --glass-highlight: rgba(255, 255, 255, 0.85);
+  --glass-shadow:    0 8px 30px rgba(0, 0, 0, 0.07);
+  --shadow:          0 8px 30px rgba(0, 0, 0, 0.07);
+  --shadow-sm:       0 1px 0 rgba(255, 255, 255, 0.6) inset;
+  --app-bg:
+    radial-gradient(130% 90% at 50% -20%, rgba(10, 132, 255, 0.10), transparent 60%),
+    #f5f5f7;
 }
 
 html { background: var(--bg); }
 
 body {
   font-family: var(--font-ui);
-  background: var(--bg);
+  background: var(--app-bg);
+  background-attachment: fixed;
   color: var(--text);
   height: 100vh;
   overflow: hidden;
@@ -479,6 +557,8 @@ body {
   width: 320px;
   min-width: 320px;
   background: var(--bg-surface);
+  -webkit-backdrop-filter: blur(var(--blur)) saturate(160%);
+  backdrop-filter: blur(var(--blur)) saturate(160%);
   border-right: 1px solid var(--border-subtle);
   display: flex;
   flex-direction: column;
@@ -2179,6 +2259,7 @@ pre:hover .copy-btn { opacity: 1; }
         <div class="brand-icon">Ledger</div>
         <div class="brand-text">Claude&nbsp;Code accounts</div>
         <div class="brand-actions">
+          <button class="icon-btn" id="themeToggle" onclick="toggleTheme()" title="Toggle theme">&#9728;</button>
           <button class="icon-btn" id="refreshBtn" onclick="triggerRefresh()" title="Refresh conversations">&#8635;</button>
           <div class="icon-btn" style="position:relative; cursor:default;" title="Export all">
             <span style="font-size:11px;cursor:pointer;" onclick="showExportMenu(this)">&#8615;</span>
@@ -2334,6 +2415,30 @@ let searchDebounce = null;
 let refreshData = null;
 let filteredList = [];
 let selectedIdx = -1;
+
+// ── Theme (Liquid Glass light/dark) ──
+const HLJS_BASE = 'https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/';
+
+function applyTheme(theme) {
+  document.documentElement.setAttribute('data-theme', theme);
+  try { localStorage.setItem('ccv-theme', theme); } catch (e) {}
+  const hl = document.getElementById('hljs-theme');
+  if (hl) hl.href = HLJS_BASE + (theme === 'light' ? 'github.min.css' : 'github-dark.min.css');
+  const btn = document.getElementById('themeToggle');
+  if (btn) {
+    // Show the icon for the theme you'd switch TO.
+    btn.innerHTML = theme === 'light' ? '&#9790;' : '&#9728;'; // moon : sun
+    btn.title = theme === 'light' ? 'Switch to dark' : 'Switch to light';
+  }
+}
+
+function toggleTheme() {
+  const current = document.documentElement.getAttribute('data-theme') || 'dark';
+  applyTheme(current === 'light' ? 'dark' : 'light');
+}
+
+// Sync the toggle icon with the theme the head bootstrap already applied.
+applyTheme(document.documentElement.getAttribute('data-theme') || 'dark');
 
 // ── Init ──
 document.addEventListener('DOMContentLoaded', init);
