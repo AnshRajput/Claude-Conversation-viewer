@@ -2997,6 +2997,8 @@ async function toggleBookmarkCurrent() {
 function renderConversationList(convs) {
   const container = document.getElementById('convList');
   if (convs.length === 0) {
+    filteredList = [];
+    selectedIdx = -1;
     const hasAny = allConversations.length > 0;
     if (!hasAny) {
       container.innerHTML = `
