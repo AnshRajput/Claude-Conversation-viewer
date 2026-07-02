@@ -12,7 +12,7 @@ import platform
 import tempfile
 from pathlib import Path
 
-CACHE_VERSION = 3
+CACHE_VERSION = 4
 
 
 def get_claude_dir() -> Path:

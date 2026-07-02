@@ -60,6 +60,7 @@ from .parser import (
     parse_full_conversation,
     export_as_markdown,
 )
+from .sources import parse_full_for_source
 from .store import ConversationStore
 from .dashboard.aggregator import build_dashboard
 from .dashboard.optimize import build_optimize
@@ -130,7 +131,8 @@ class Handler(BaseHTTPRequestHandler):
                 self._json({"error": "Not found"}, 404)
                 return
             filepath = STORE._file_map[conv_id]
-            messages = parse_full_conversation(filepath)
+            source = STORE.by_id[conv_id].get("source", "claude")
+            messages = parse_full_for_source(filepath, source)
             self._json({
                 "metadata": {**STORE.by_id[conv_id], "bookmarked": conv_id in STORE.bookmarks},
                 "messages": messages,
@@ -144,12 +146,13 @@ class Handler(BaseHTTPRequestHandler):
                 return
             filepath = STORE._file_map[conv_id]
             meta = STORE.by_id[conv_id]
+            source = meta.get("source", "claude")
+            msgs = parse_full_for_source(filepath, source)
             if fmt == "json":
-                msgs = parse_full_conversation(filepath)
                 content = json.dumps({"metadata": meta, "messages": msgs}, indent=2).encode("utf-8")
                 self._download(content, f"{conv_id}.json", "application/json")
             else:
-                md = export_as_markdown(filepath, meta)
+                md = export_as_markdown(filepath, meta, msgs)
                 self._download(md.encode("utf-8"), f"{conv_id}.md", "text/markdown")
 
         elif path == "/api/export-all":
@@ -158,13 +161,14 @@ class Handler(BaseHTTPRequestHandler):
             with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
                 for conv_id, filepath in STORE._file_map.items():
                     meta = STORE.by_id[conv_id]
+                    source = meta.get("source", "claude")
                     try:
+                        msgs = parse_full_for_source(filepath, source)
                         if fmt == "json":
-                            msgs = parse_full_conversation(filepath)
                             content = json.dumps({"metadata": meta, "messages": msgs}, indent=2)
                             zf.writestr(f"{conv_id}.json", content)
                         else:
-                            zf.writestr(f"{conv_id}.md", export_as_markdown(filepath, meta))
+                            zf.writestr(f"{conv_id}.md", export_as_markdown(filepath, meta, msgs))
                     except Exception:
                         continue
             zip_bytes = buf.getvalue()

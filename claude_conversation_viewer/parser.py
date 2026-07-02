@@ -99,6 +99,7 @@ def parse_conversation_metadata(filepath: Path) -> Optional[dict]:
 
     meta = {
         "id": session_id,
+        "source": "claude",
         "project": project_slug,
         "project_path": cwd or project_slug,
         "title": title or "(untitled)",
@@ -364,8 +365,9 @@ def parse_full_conversation(filepath: Path) -> list:
     return messages
 
 
-def export_as_markdown(filepath: Path, metadata: dict) -> str:
-    messages = parse_full_conversation(filepath)
+def export_as_markdown(filepath: Path, metadata: dict, messages: Optional[list] = None) -> str:
+    if messages is None:
+        messages = parse_full_conversation(filepath)
     lines = [
         f"# {metadata.get('title', 'Conversation')}",
         "",

@@ -26,6 +26,13 @@ from .parser import (
     parse_conversation_for_dashboard,
     parse_conversation_metadata,
 )
+from .sources import (
+    _all_text,
+    parse_codex_metadata,
+    parse_gemini_metadata,
+    scan_codex_files,
+    scan_gemini_files,
+)
 
 
 class ConversationStore:
@@ -44,28 +51,34 @@ class ConversationStore:
     # ------------------------------------------------------------------
 
     def load(self):
-        projects_dir = get_projects_dir()
-        if not projects_dir.exists():
-            print(f"[WARN] Claude projects directory not found: {projects_dir}")
-            self.last_scanned = time.time()
-            return
-
         cache = load_metadata_cache()
         new_cache: dict = {}
         parsed = 0
         cache_hits = 0
 
-        all_files: List[Path] = []
-        for project_dir in sorted(projects_dir.iterdir()):
-            if not project_dir.is_dir() or project_dir.name.startswith("."):
-                continue
-            all_files.extend(sorted(project_dir.glob("*.jsonl")))
+        # (file, source, metadata_parser). Claude also gets per-turn dashboard
+        # data; Codex/Gemini don't feed the (Claude-specific) analytics, so they
+        # carry an empty turn list.
+        entries: List[tuple] = []
+        projects_dir = get_projects_dir()
+        if projects_dir.exists():
+            for project_dir in sorted(projects_dir.iterdir()):
+                if not project_dir.is_dir() or project_dir.name.startswith("."):
+                    continue
+                for f in sorted(project_dir.glob("*.jsonl")):
+                    entries.append((f, "claude", parse_conversation_metadata))
+        else:
+            print(f"[WARN] Claude projects directory not found: {projects_dir}")
+        for f in scan_codex_files():
+            entries.append((f, "codex", parse_codex_metadata))
+        for f in scan_gemini_files():
+            entries.append((f, "gemini", parse_gemini_metadata))
 
         conversations: List[dict] = []
         file_map: Dict[str, Path] = {}
         dashboard_data: Dict[str, dict] = {}
 
-        for jsonl_file in all_files:
+        for jsonl_file, source, metaparser in entries:
             file_key = str(jsonl_file)
             try:
                 stat = jsonl_file.stat()
@@ -87,8 +100,12 @@ class ConversationStore:
                 dash = cached["dashboard"]
                 cache_hits += 1
             else:
-                meta = parse_conversation_metadata(jsonl_file)
-                dash = parse_conversation_for_dashboard(jsonl_file) if meta else None
+                meta = metaparser(jsonl_file)
+                dash = (
+                    parse_conversation_for_dashboard(jsonl_file)
+                    if meta and source == "claude"
+                    else None
+                )
                 parsed += 1
 
             if meta:
@@ -177,18 +194,14 @@ class ConversationStore:
             try:
                 with open(filepath, "r", encoding="utf-8", errors="replace") as f:
                     for line in f:
+                        # Fast raw pre-check: skip JSON parsing for lines that
+                        # can't match before doing the source-agnostic extract.
+                        if query_lower not in line.lower():
+                            continue
                         try:
                             obj = json.loads(line.strip())
-                            msg = obj.get("message", {})
-                            content = msg.get("content", "")
-                            if isinstance(content, str):
-                                text = content
-                            elif isinstance(content, list):
-                                text = " ".join(
-                                    b.get("text", "") for b in content
-                                    if isinstance(b, dict) and b.get("type") == "text"
-                                )
-                            else:
+                            text = _all_text(obj)
+                            if not text:
                                 continue
 
                             if query_lower in text.lower():
