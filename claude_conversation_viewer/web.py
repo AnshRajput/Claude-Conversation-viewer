@@ -370,7 +370,8 @@ HTML_PAGE = r"""<!DOCTYPE html>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Ledger — Claude Code accounts</title>
+<title>Ledger — Claude · Codex · Gemini</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='3.6' cy='8' r='2.3' fill='%23d97757'/%3E%3Ccircle cx='8' cy='8' r='2.3' fill='%2310a37f'/%3E%3Ccircle cx='12.4' cy='8' r='2.3' fill='%234285f4'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;400;500;600;700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&display=swap">
@@ -584,7 +585,11 @@ body {
   flex-wrap: wrap;
 }
 
-/* Wordmark: bold sans, with a chartreuse period. */
+/* Multi-source logo: three source-coloured dots (Claude / Codex / Gemini). */
+.brand-logo { align-self: center; display: inline-flex; flex-shrink: 0; }
+.brand-logo svg { display: block; }
+
+/* Wordmark: bold sans, with an accent period. */
 .brand-icon {
   font-family: var(--font-display);
   font-weight: 700;
@@ -2355,8 +2360,9 @@ pre:hover .copy-btn { opacity: 1; }
   <div class="sidebar">
     <div class="sidebar-header">
       <div class="brand">
+        <span class="brand-logo" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 16 16"><circle cx="3.6" cy="8" r="2.3" fill="#d97757"/><circle cx="8" cy="8" r="2.3" fill="#10a37f"/><circle cx="12.4" cy="8" r="2.3" fill="#4285f4"/></svg></span>
         <div class="brand-icon">Ledger</div>
-        <div class="brand-text">Claude&nbsp;Code accounts</div>
+        <div class="brand-text">Claude&nbsp;·&nbsp;Codex&nbsp;·&nbsp;Gemini</div>
         <div class="brand-actions">
           <button class="icon-btn" id="themeToggle" onclick="toggleTheme()" title="Toggle theme">&#9728;</button>
           <button class="icon-btn" id="refreshBtn" onclick="triggerRefresh()" title="Refresh conversations">&#8635;</button>
