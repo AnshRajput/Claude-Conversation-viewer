@@ -1,0 +1,177 @@
+{
+  "/Users/ansh/engineering/claude-conversation-viewer/install.sh": {
+    "mtime": 1777547210.933384,
+    "ast_hash": "fbe02c828c6cf5b71d68c04c7afb6e2e",
+    "semantic_hash": ""
+  },
+  "/Users/ansh/engineering/claude-conversation-viewer/claude_conversations_cli.py": {
+    "mtime": 1776935872.0,
+    "ast_hash": "6fd1d77a30f2dc5f7d717091be199ebc",
+    "semantic_hash": ""
+  },
+  "/Users/ansh/engineering/claude-conversation-viewer/install.ps1": {
+    "mtime": 1777544711.1498885,
+    "ast_hash": "ca0ee378204254d0479ed0fe5c32695b",
+    "semantic_hash": ""
+  },
+  "/Users/ansh/engineering/claude-conversation-viewer/setup.py": {
+    "mtime": 1776936113.0,
+    "ast_hash": "602984b2fb471dedc4ec283cae0f5a56",
+    "semantic_hash": ""
+  },
+  "/Users/ansh/engineering/claude-conversation-viewer/claude_conversation_viewer.py": {
+    "mtime": 1776935860.0,
+    "ast_hash": "6855b66371d3e973e29d21481ba75830",
+    "semantic_hash": ""
+  },
+  "/Users/ansh/engineering/claude-conversation-viewer/tests/test_version.py": {
+    "mtime": 1777549515.4100845,
+    "ast_hash": "e002903dc30e5d5fb00a38c69097bf74",
+    "semantic_hash": ""
+  },
+  "/Users/ansh/engineering/claude-conversation-viewer/tests/test_dashboard.py": {
+    "mtime": 1777734908.3792691,
+    "ast_hash": "b416792d75465c877c1f31645b71d622",
+    "semantic_hash": ""
+  },
+  "/Users/ansh/engineering/claude-conversation-viewer/tests/test_web.py": {
+    "mtime": 1777549529.500134,
+    "ast_hash": "95475ff150d8d484a8c3b3d838e020cd",
+    "semantic_hash": ""
+  },
+  "/Users/ansh/engineering/claude-conversation-viewer/tests/__init__.py": {
+    "mtime": 1777549514.0827994,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": ""
+  },
+  "/Users/ansh/engineering/claude-conversation-viewer/.claude/settings.local.json": {
+    "mtime": 1777738555.2263093,
+    "ast_hash": "ff333f9847d64c46436d2117d43f4b9f",
+    "semantic_hash": ""
+  },
+  "/Users/ansh/engineering/claude-conversation-viewer/claude_conversation_viewer/store.py": {
+    "mtime": 1777733092.079553,
+    "ast_hash": "b6b22241efcd7c9e0297502706272738",
+    "semantic_hash": ""
+  },
+  "/Users/ansh/engineering/claude-conversation-viewer/claude_conversation_viewer/web.py": {
+    "mtime": 1777741835.2969847,
+    "ast_hash": "1ac62ebf57b63f39ea0353ae24130fb6",
+    "semantic_hash": ""
+  },
+  "/Users/ansh/engineering/claude-conversation-viewer/claude_conversation_viewer/classifier.py": {
+    "mtime": 1777733022.9122741,
+    "ast_hash": "fabf8e585441987f8affa3a941d8de26",
+    "semantic_hash": ""
+  },
+  "/Users/ansh/engineering/claude-conversation-viewer/claude_conversation_viewer/cache.py": {
+    "mtime": 1777733065.4049811,
+    "ast_hash": "be18e6c184bcdc6bae32007a4e3e1c82",
+    "semantic_hash": ""
+  },
+  "/Users/ansh/engineering/claude-conversation-viewer/claude_conversation_viewer/__init__.py": {
+    "mtime": 1777741872.1754196,
+    "ast_hash": "0b0075d97e28a5b85e9839419a0220f6",
+    "semantic_hash": ""
+  },
+  "/Users/ansh/engineering/claude-conversation-viewer/claude_conversation_viewer/parser.py": {
+    "mtime": 1777733062.0076795,
+    "ast_hash": "856e6e680b8a0f57885d5aeed4e7ec3a",
+    "semantic_hash": ""
+  },
+  "/Users/ansh/engineering/claude-conversation-viewer/claude_conversation_viewer/cli.py": {
+    "mtime": 1777741771.1328454,
+    "ast_hash": "83add0efdc5d2a2343fb38b30a6383e2",
+    "semantic_hash": ""
+  },
+  "/Users/ansh/engineering/claude-conversation-viewer/claude_conversation_viewer/pricing.py": {
+    "mtime": 1777732997.9752133,
+    "ast_hash": "d116ba7d96e2f705142dc1941b50ff95",
+    "semantic_hash": ""
+  },
+  "/Users/ansh/engineering/claude-conversation-viewer/claude_conversation_viewer/update_checker.py": {
+    "mtime": 1777552412.2924795,
+    "ast_hash": "88956c6e4c56232df3bcdc8d9103f3f0",
+    "semantic_hash": ""
+  },
+  "/Users/ansh/engineering/claude-conversation-viewer/claude_conversation_viewer/dashboard/optimize.py": {
+    "mtime": 1777733200.9477122,
+    "ast_hash": "8286bc72c5c62a999bbc6b0e42bb7cb0",
+    "semantic_hash": ""
+  },
+  "/Users/ansh/engineering/claude-conversation-viewer/claude_conversation_viewer/dashboard/yield_tracker.py": {
+    "mtime": 1777733254.6760259,
+    "ast_hash": "c0552ee8ce081a6e34a33a34b34fa9ee",
+    "semantic_hash": ""
+  },
+  "/Users/ansh/engineering/claude-conversation-viewer/claude_conversation_viewer/dashboard/aggregator.py": {
+    "mtime": 1777733146.6844242,
+    "ast_hash": "012b6667b1d444233a5787c5feb0316a",
+    "semantic_hash": ""
+  },
+  "/Users/ansh/engineering/claude-conversation-viewer/claude_conversation_viewer/dashboard/__init__.py": {
+    "mtime": 1777733101.5879698,
+    "ast_hash": "74c0d0f2a13f94d2ac4f3a6b632d56a3",
+    "semantic_hash": ""
+  },
+  "/Users/ansh/engineering/claude-conversation-viewer/claude_conversation_viewer/dashboard/export.py": {
+    "mtime": 1777733276.9711154,
+    "ast_hash": "df1c3053b34d13e4d7375eeb584fdd07",
+    "semantic_hash": ""
+  },
+  "/Users/ansh/engineering/claude-conversation-viewer/claude_conversation_viewer/dashboard/period.py": {
+    "mtime": 1777734961.0933187,
+    "ast_hash": "3175cc9902df956715c8156118a64879",
+    "semantic_hash": ""
+  },
+  "/Users/ansh/engineering/claude-conversation-viewer/claude_conversation_viewer/dashboard/plans.py": {
+    "mtime": 1777733270.1083446,
+    "ast_hash": "1aa5a35f8297c70bae5e467983a56aee",
+    "semantic_hash": ""
+  },
+  "/Users/ansh/engineering/claude-conversation-viewer/claude_conversation_viewer/dashboard/compare.py": {
+    "mtime": 1777733223.1442156,
+    "ast_hash": "7aa2a591a0bd3fb2fbc637c0cdca38ca",
+    "semantic_hash": ""
+  },
+  "/Users/ansh/engineering/claude-conversation-viewer/DASHBOARD-PLAN.md": {
+    "mtime": 1777732825.0361269,
+    "ast_hash": "08fcfbcd8687a26e55ccd6ef8c02adc5",
+    "semantic_hash": ""
+  },
+  "/Users/ansh/engineering/claude-conversation-viewer/README.md": {
+    "mtime": 1777739418.2818735,
+    "ast_hash": "d9ab2207bd8448dd4f8e3886f5b73639",
+    "semantic_hash": ""
+  },
+  "/Users/ansh/engineering/claude-conversation-viewer/DOCS.md": {
+    "mtime": 1777741595.0598142,
+    "ast_hash": "11b6255ea86e8425f4cd6e83db77ea47",
+    "semantic_hash": ""
+  },
+  "/Users/ansh/engineering/claude-conversation-viewer/.coderabbit.yaml": {
+    "mtime": 1777549664.2855859,
+    "ast_hash": "9c52766f5cb4d25c65471a60dea4604f",
+    "semantic_hash": ""
+  },
+  "/Users/ansh/engineering/claude-conversation-viewer/FRIDAY_PROJECT_CONTEXT.md": {
+    "mtime": 1780519551.5990682,
+    "ast_hash": "36032191d5fdadd0717aec1ff5615579",
+    "semantic_hash": ""
+  },
+  "/Users/ansh/engineering/claude-conversation-viewer/.github/workflows/publish.yml": {
+    "mtime": 1777542446.4257283,
+    "ast_hash": "3b4756c8962df5c5eebf48567ef53247",
+    "semantic_hash": ""
+  },
+  "/Users/ansh/engineering/claude-conversation-viewer/.github/workflows/ci.yml": {
+    "mtime": 1777549661.8149962,
+    "ast_hash": "4d2c21e43d9e4ebc453479bf51e884fd",
+    "semantic_hash": ""
+  },
+  "/Users/ansh/engineering/claude-conversation-viewer/docs/PRODUCT-REVIEW-2026-09-11.md": {
+    "mtime": 1789072261.9955528,
+    "ast_hash": "fd61a844fae9121f903643d66353abd2",
+    "semantic_hash": ""
+  }
+}
